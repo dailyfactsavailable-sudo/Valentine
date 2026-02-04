@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>For You ❤️</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Georgia, serif;
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      color: white;
+      text-align: center;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      min-height: 100vh;
+      padding: 40px 20px;
+      box-sizing: border-box;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.6s ease;
+    }
+
+    .screen.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    h1, h2 {
+      margin-bottom: 20px;
+    }
+
+    button {
+      background: white;
+      color: #ff4d6d;
+      border: none;
+      padding: 12px 24px;
+      margin: 10px;
+      border-radius: 25px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 20px;
+      border: none;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .warning {
+      margin-top: 15px;
+      color: #ffe6e6;
+      min-height: 24px;
+    }
+
+    .final {
+      max-width: 650px;
+      margin: auto;
+      font-size: 18px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .heart {
+      position: fixed;
+      bottom: -20px;
+      font-size: 24px;
+      animation: floatUp 4s linear forwards;
+    }
+
+    @keyframes floatUp {
+      to {
+        transform: translateY(-110vh);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="app">
+
+  <!-- Intro -->
+  <div class="screen active" id="intro">
+    <h1>Tap to Begin 💖</h1>
+    <button onclick="startApp()">Tap</button>
+  </div>
+
+  <!-- Name -->
+  <div class="screen" id="name">
+    <h2>What’s your name?</h2>
+    <input id="nameInput" placeholder="Your name" />
+    <br /><br />
+    <button onclick="saveName()">Continue</button>
+  </div>
+
+  <!-- Question -->
+  <div class="screen" id="question">
+    <h2 id="questionText"></h2>
+    <div id="options"></div>
+    <p class="warning" id="warning"></p>
+  </div>
+
+  <!-- Final -->
+  <div class="screen" id="final">
+    <h2 id="finalTitle"></h2>
+    <div class="final" id="finalText"></div>
+    <br />
+    <button onclick="sayYes()">Say Yes 💍❤️</button>
+    <button onclick="downloadMemory()">Download Our Memory 💌</button>
+  </div>
+
+</div>
+
+<audio id="music" loop>
+  <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_5f8f8e2b88.mp3">
+</audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+  let userName = "";
+  let currentQuestion = 0;
+
+  const questions = [
+    {
+      text: "When did we start dating?",
+      options: ["April 26", "May 28", "April 28"],
+      correct: 2,
+      wrongMsg: "It is wrong. You just wait 😏"
+    },
+    {
+      text: "Do you love me?",
+      options: ["Yes", "No"],
+      correct: 0,
+      responses: ["I love you too ❤️", "🤬"]
+    },
+    {
+      text: "Do you want to be my valentine?",
+      options: ["Yes", "No"],
+      correct: 0,
+      wrongMsg: "Invalid response 😌"
+    }
+  ];
+
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    setTimeout(() => document.getElementById(id).classList.add("active"), 50);
+  }
+
+  function startApp() {
+    document.getElementById("music").play();
+    show("name");
+  }
+
+  function saveName() {
+    userName = document.getElementById("nameInput").value || "Baby";
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    if (currentQuestion >= questions.length) {
+      showFinalMessage();
+      return;
+    }
+
+    const q = questions[currentQuestion];
+    show("question");
+    document.getElementById("questionText").textContent = q.text;
+
+    const optionsDiv = document.getElementById("options");
+    const warning = document.getElementById("warning");
+    optionsDiv.innerHTML = "";
+    warning.textContent = "";
+
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement("button");
+      btn.textContent = opt;
+      btn.onclick = () => handleAnswer(i);
+      optionsDiv.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(index) {
+    const q = questions[currentQuestion];
+    const warning = document.getElementById("warning");
+
+    if (index === q.correct) {
+      if (q.responses) warning.textContent = q.responses[index];
+      currentQuestion++;
+      setTimeout(nextQuestion, 1200);
+    } else {
+      warning.textContent = q.responses ? q.responses[index] : q.wrongMsg;
+    }
+  }
+
+  function showFinalMessage() {
+    show("final");
+    document.getElementById("finalTitle").textContent = `Hi, ${userName}...`;
+
+    const message =
+`Sending you all my love to you.
+Thanks for keeping me happy, thanks for all the love and thanks for all the little things that you do.
+
+I hope I can ask you to be my valentine every year till we be here on this planet earth.
+
+You are loved.
+We are going to make it.
+
+I love you.`;
+
+    typeText(message, document.getElementById("finalText"));
+  }
+
+  function typeText(text, el) {
+    el.textContent = "";
+    let i = 0;
+    const interval = setInterval(() => {
+      el.textContent += text.charAt(i);
+      i++;
+      if (i >= text.length) clearInterval(interval);
+    }, 35);
+  }
+
+  function sayYes() {
+    for (let i = 0; i < 30; i++) {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.textContent = "❤️";
+      heart.style.left = Math.random() * 100 + "vw";
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 4000);
+    }
+  }
+
+  function downloadMemory() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.setFontSize(18);
+    doc.text(`For ${userName} ❤️`, 105, 20, { align: "center" });
+
+    doc.setFontSize(12);
+    doc.text(
+`Hi ${userName},
+
+Sending you all my love to you.
+Thanks for keeping me happy, thanks for all the love and thanks for all the little things that you do.
+
+You are loved.
+We are going to make it.
+
+I love you.`,
+      20, 40, { maxWidth: 170 }
+    );
+
+    doc.text("Made with love 💖", 105, 285, { align: "center" });
+    doc.save("our_memory.pdf");
+  }
+</script>
+
+</body>
+  </html>
+  
